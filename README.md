@@ -34,9 +34,7 @@ Projektas sukurtas kaip veikiantis programos prototipas, naudojant Python, FastA
 
 ## 3. Programos paleidimas
 
-### 3.1. Virtualios aplinkos sukūrimas
-
-### 3.2. Bibliotekų įdiegimas
+### 3.1. Bibliotekų įdiegimas
 
 ```powershell
 python -m pip install python-multipart itsdangerous
@@ -48,12 +46,11 @@ python -m pip install pytest
 python -m pip install httpx2
 ```
 
-### 3.3. Serverio paleidimas
+### 3.2. Serverio paleidimas
 
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
-
 Programą galima atidaryti naršyklėje:
 
 http://127.0.0.1:8000
@@ -61,6 +58,16 @@ http://127.0.0.1:8000
 FastAPI API dokumentacija:
 
 http://127.0.0.1:8000/docs
+
+### 3.3. Demonstravimo scenarijus
+Registracija ir prisijungimas. Užregistruojama nauja paskyra ir prisijungiama prie SplitPay sistemos.
+Vartotojų pridėjimas. Pridedami du vartotojai – Tomas ir Matas.
+Grupės sukūrimas. Sukuriama grupė „Kelionė“, kurioje yra trys nariai: Lukas, Tomas ir Matas.
+Išlaidos registravimas. Įvedama 60,00 € išlaida, kurią apmokėjo Lukas.
+Rezultatų peržiūra. Programa automatiškai padalija išlaidą trims nariams po 20,00 €. Luko balansas yra +40,00 €, Tomo ir Mato – po −20,00 €. Sistema parodo, kad Tomas ir Matas turi grąžinti Lukui po 20,00 €.
+Ribinio atvejo demonstravimas. Įvedama 100,00 € išlaida. Programa ją padalija į 33,34 €, 33,33 € ir 33,33 €, paskirstydama likusį centą.
+Klaidos apdorojimas. Bandoma įvesti −10,00 € išlaidą. Sistema pateikia klaidos pranešimą ir išlaidos neišsaugo.
+Duomenų izoliavimas. Prisijungiama prie kitos paskyros ir parodoma, kad pirmosios paskyros grupės bei išlaidos nėra pasiekiamos.
 
 ## 4. Programos naudojimas
 
