@@ -15,9 +15,14 @@ from app.routers.balances import router as balances_router
 from app.routers import auth
 import os
 from starlette.middleware.sessions import SessionMiddleware
+from fastapi import FastAPI
+from app.database import engine, Base
+import app.models
 
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+Base.metadata.create_all(bind=engine)
 app = FastAPI(title="SplitPay")
 
 app.add_middleware(
