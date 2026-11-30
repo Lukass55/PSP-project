@@ -1,0 +1,13 @@
+services:
+  splitpay:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////data/splitpay.db
+      SPLITPAY_SESSION_SECRET: ${SPLITPAY_SESSION_SECRET:-splitpay-local-demo-secret}
+    volumes:
+      - splitpay_data:/data
+
+volumes:
+  splitpay_data:

@@ -335,6 +335,50 @@ async function resetGroup() {
     }
 }
 
+async function deleteGroup() {
+    const groupId = el("groupId").value;
+
+    clearNotice("resetMessage");
+    clearNotice("globalMessage");
+
+    if (!groupId) {
+        notify(
+            "Pirmiausia pasirinkite grupę.",
+            "danger",
+            "resetMessage"
+        );
+        return;
+    }
+
+    const groupName =
+        el("groupId").selectedOptions[0].textContent;
+
+    const confirmed = confirm(
+        `Ar tikrai norite ištrinti grupę „${groupName}“?\n\n` +
+        "Visos grupės išlaidos bus ištrintos. " +
+        "Šio veiksmo atšaukti negalėsite."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        await request(`/groups/${groupId}`, {
+            method: "DELETE"
+        });
+
+        await loadGroups();
+
+        notify(
+            "Grupė sėkmingai ištrinta!",
+            "success",
+            "globalMessage"
+        );
+
+    } catch (error) {
+        notify(error.message, "danger", "resetMessage");
+    }
+}
+
 function switchAuth(mode) {
     authMode = mode;
     el("loginTab").classList.toggle("active", mode === "login");
@@ -358,9 +402,22 @@ function showAuthMessage(message, isError = true) {
 
 async function showLoggedInApp(account) {
     currentAccount = account;
+
+    el("adminSettings").classList.add("d-none");
+    el("adminResetPanel").classList.add("d-none");
+
+    el("memberForm").reset();
+    el("settingsForm").reset();
+
+    clearNotice("memberMessage");
+    clearNotice("settingsMessage");
+    clearNotice("globalMessage");
+
+    await loadOrganization();
+
     el("authScreen").classList.add("d-none");
     el("appScreen").classList.remove("d-none");
-    clearNotice("globalMessage");
+
     await loadGroups();
     await loadUsers();
 }
@@ -439,6 +496,95 @@ el("authForm").addEventListener("submit", async event => {
         await showLoggedInApp(account);
     } catch (error) {
         showAuthMessage(error.message);
+    }
+});
+
+async function loadOrganization() {
+    const organization = await request("/organization");
+    const isAdmin = organization.role === "admin";
+
+    el("organizationName").textContent = organization.name;
+
+    el("organizationRole").textContent =
+        isAdmin ? "Administratorius" : "Narys";
+
+    el("organizationLimit").textContent =
+        euro(organization.expense_limit);
+
+    el("expenseLimit").value = organization.expense_limit;
+
+    el("adminSettings").classList.toggle("d-none", !isAdmin);
+    el("adminResetPanel").classList.toggle("d-none", !isAdmin);
+}
+
+
+el("settingsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+        await request("/organization/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                expense_limit: el("expenseLimit").value
+            })
+        });
+
+        await loadOrganization();
+
+        notify(
+            "Nustatymai sėkmingai išsaugoti!",
+            "success",
+            "settingsMessage"
+        );
+
+    } catch (error) {
+        notify(error.message, "danger", "settingsMessage");
+    }
+});
+
+
+el("memberForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    clearNotice("memberMessage");
+
+    const password = el("memberPassword").value;
+    const confirmPassword = el("memberPasswordConfirm").value;
+
+    if (password !== confirmPassword) {
+        notify(
+            "Slaptažodžiai nesutampa.",
+            "danger",
+            "memberMessage"
+        );
+        return;
+    }
+
+    try {
+        await request("/organization/members", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                username: el("memberUsername").value.trim(),
+                name: el("memberName").value.trim(),
+                surname: el("memberSurname").value.trim(),
+                password: el("memberPassword").value
+            })
+        });
+
+        el("memberForm").reset();
+
+        await loadUsers();
+
+        notify(
+            "Nario paskyra sėkmingai sukurta!",
+            "success",
+            "memberMessage"
+        );
+
+    } catch (error) {
+        notify(error.message, "danger", "memberMessage");
     }
 });
 

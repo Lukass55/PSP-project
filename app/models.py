@@ -12,6 +12,14 @@ class Account(Base):
     surname = Column(String, nullable=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id"),
+        nullable=False
+    )
+
+    role = Column(String, nullable=False, default="member")
+
 
 class User(Base):
     __tablename__ = "users"
@@ -24,6 +32,11 @@ class User(Base):
         ForeignKey("accounts.id"),
         nullable=False
     )
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id"),
+        nullable=False
+    )
 
 
 class Group(Base):
@@ -34,6 +47,11 @@ class Group(Base):
     account_id = Column(
         Integer,
         ForeignKey("accounts.id"),
+        nullable=False
+    )
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id"),
         nullable=False
     )
 
@@ -69,3 +87,10 @@ class ExpenseShare(Base):
     expense_id = Column(Integer, ForeignKey("expenses.id"), nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     amount = Column(Numeric(10, 2), nullable=False)
+
+class Organization(Base):
+    __tablename__ = "organizations"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    expense_limit = Column(Numeric(10, 2), nullable=False, default=500)

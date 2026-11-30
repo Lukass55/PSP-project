@@ -3,8 +3,19 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 
-class TenantCreate(BaseModel):
-    name: str = Field(max_length=100)
+class MemberCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    name: str = Field(min_length=1, max_length=50)
+    surname: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class OrganizationSettingsUpdate(BaseModel):
+    expense_limit: Decimal = Field(
+        gt=0,
+        max_digits=10,
+        decimal_places=2
+    )
 
 
 class UserCreate(BaseModel):

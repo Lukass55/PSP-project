@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from pwdlib import PasswordHash
 
 from app.database import get_db
-from app.models import Account, User
+from app.models import Account, User, Organization
 
 router = APIRouter(tags=["Authentication"])
 password_hash = PasswordHash.recommended()
@@ -44,11 +44,20 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
             detail="Toks naudotojo vardas jau užimtas"
         )
 
+    organization = Organization(
+        name=f"{username} organizacija"
+    )
+
+    db.add(organization)
+    db.flush()
+
     account = Account(
         username=username,
         password_hash=password_hash.hash(data.password),
         name=name,
-        surname=surname
+        surname=surname,
+        organization_id=organization.id,
+        role="admin"
     )
 
     db.add(account)
@@ -57,7 +66,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     user = User(
         name=name,
         surname=surname,
-        account_id=account.id
+        account_id=account.id,
+        organization_id=organization.id
     )
 
     db.add(user)
@@ -130,7 +140,9 @@ def get_current_account(
         "username": account.username,
         "name": account.name,
         "surname": account.surname,
-        "user_id": account.user_id
+        "user_id": account.user_id,
+        "organization_id": account.organization_id,
+        "role": account.role
     }
 
 

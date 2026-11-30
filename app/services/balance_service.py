@@ -8,12 +8,12 @@ from app.models import Group, GroupMember, User, Expense, ExpenseShare
 
 def calculate_group_balances(
     db: Session,
-    account_id: int,
+    organization_id: int,
     group_id: int
 ):
     group = db.query(Group).filter(
         Group.id == group_id,
-        Group.account_id == account_id
+        Group.organization_id == organization_id
     ).first()
 
     if group is None:
@@ -24,7 +24,7 @@ def calculate_group_balances(
         User.id == GroupMember.user_id
     ).filter(
         GroupMember.group_id == group_id,
-        User.account_id == account_id
+        User.organization_id == organization_id
     ).order_by(User.id).all()
 
     expenses = db.query(Expense).filter(

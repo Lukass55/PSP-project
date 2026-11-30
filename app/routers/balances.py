@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Account
+from app.dependencies import get_current_account
 from app.schemas import GroupBalancesResponse
 from app.services.balance_service import calculate_group_balances
 
@@ -18,20 +18,10 @@ def get_group_balances(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    account_id = request.session.get("account_id")
-
-    if account_id is None:
-        raise HTTPException(401, "Turite prisijungti")
-
-    account = db.query(Account).filter(
-        Account.id == account_id
-    ).first()
-
-    if account is None:
-        raise HTTPException(401, "Paskyra nerasta")
+    account = get_current_account(request, db)
 
     return calculate_group_balances(
         db=db,
-        account_id=account.id,
+        organization_id=account.organization_id,
         group_id=group_id
     )

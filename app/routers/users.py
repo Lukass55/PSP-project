@@ -2,32 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Account, User
+from app.dependencies import get_current_account
+from app.models import User
 from app.schemas import UserCreate
 
 router = APIRouter(tags=["Users"])
-
-
-def get_current_account(request: Request, db: Session):
-    account_id = request.session.get("account_id")
-
-    if account_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Turite prisijungti"
-        )
-
-    account = db.query(Account).filter(
-        Account.id == account_id
-    ).first()
-
-    if account is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Paskyra nerasta"
-        )
-
-    return account
 
 
 @router.get("/users")
@@ -38,7 +17,7 @@ def get_users(
     account = get_current_account(request, db)
 
     users = db.query(User).filter(
-        User.account_id == account.id
+        User.organization_id == account.organization_id
     ).order_by(User.id).all()
 
     return [
@@ -64,20 +43,19 @@ def create_user(
 
     if not name:
         raise HTTPException(
-            status_code=400,
-            detail="Vardas negali būti tuščias"
+            400, "Vardas negali būti tuščias"
         )
 
     if not surname:
         raise HTTPException(
-            status_code=400,
-            detail="Pavardė negali būti tuščia"
+            400, "Pavardė negali būti tuščia"
         )
 
     new_user = User(
         name=name,
         surname=surname,
-        account_id=account.id
+        account_id=account.id,
+        organization_id=account.organization_id
     )
 
     db.add(new_user)

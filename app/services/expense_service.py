@@ -3,19 +3,19 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import Group, GroupMember, Expense, ExpenseShare
+from app.models import Group, GroupMember, Expense, ExpenseShare, Organization
 from app.schemas import ExpenseCreate
 
 
 def create_expense(
     db: Session,
-    account_id: int,
+    organization_id: int,
     group_id: int,
     expense: ExpenseCreate
 ):
     group = db.query(Group).filter(
         Group.id == group_id,
-        Group.account_id == account_id
+        Group.organization_id == organization_id
     ).first()
 
     if group is None:
@@ -53,14 +53,20 @@ def create_expense(
             "Suma gali turėti daugiausia 2 skaitmenis po kablelio"
         )
 
+    organization = db.get(Organization, organization_id)
+
+    if organization is None:
+        raise HTTPException(404, "Organizacija nerasta")
+
+    if amount > organization.expense_limit:
+        raise HTTPException(
+            400,
+            "Viršytas organizacijos išlaidų limitas"
+        )
+
     cents = int(amount * 100)
     base_cents, remainder = divmod(cents, len(members))
 
-    previous_expenses = db.query(Expense).filter(
-        Expense.group_id == group_id
-    ).count()
-
-    start_index = previous_expenses % len(members)
 
     new_expense = Expense(
         group_id=group_id,
@@ -74,10 +80,8 @@ def create_expense(
     shares = []
 
     for index, member in enumerate(members):
-        position = (index - start_index) % len(members)
-
         share_cents = base_cents + (
-            1 if position < remainder else 0
+            1 if index < remainder else 0
         )
 
         share_amount = Decimal(share_cents) / 100

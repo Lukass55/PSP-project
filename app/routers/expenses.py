@@ -2,29 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Account, Group, Expense, ExpenseShare
+from app.dependencies import get_current_account, require_admin
+from app.models import Group, Expense, ExpenseShare
 from app.schemas import ExpenseCreate
 from app.services.expense_service import (
     create_expense as create_expense_service
 )
 
 router = APIRouter(tags=["Expenses"])
-
-
-def get_current_account(request: Request, db: Session):
-    account_id = request.session.get("account_id")
-
-    if account_id is None:
-        raise HTTPException(401, "Turite prisijungti")
-
-    account = db.query(Account).filter(
-        Account.id == account_id
-    ).first()
-
-    if account is None:
-        raise HTTPException(401, "Paskyra nerasta")
-
-    return account
 
 
 @router.post("/groups/{group_id}/expenses")
@@ -38,7 +23,7 @@ def create_expense(
 
     return create_expense_service(
         db=db,
-        account_id=account.id,
+        organization_id=account.organization_id,
         group_id=group_id,
         expense=expense
     )
@@ -54,11 +39,13 @@ def reset_group_expenses(
 
     group = db.query(Group).filter(
         Group.id == group_id,
-        Group.account_id == account.id
+        Group.organization_id == account.organization_id
     ).first()
 
     if group is None:
         raise HTTPException(404, "Grupė nerasta")
+
+    require_admin(account)
 
     expense_ids = [
         expense.id
