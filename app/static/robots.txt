@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /docs
+Disallow: /redoc
+
+Sitemap: https://splitpay-85h3.onrender.com/sitemap.xml

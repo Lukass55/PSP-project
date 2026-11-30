@@ -3,7 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -55,4 +55,19 @@ def home(request: Request):
         request=request,
         name="index.html",
         context={}
+    )
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return FileResponse(
+        BASE_DIR / "static" / "robots.txt",
+        media_type="text/plain"
+    )
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap():
+    return FileResponse(
+        BASE_DIR / "static" / "sitemap.xml",
+        media_type="application/xml"
     )
